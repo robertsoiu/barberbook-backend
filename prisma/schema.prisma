@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String         @id
+  email         String         @unique
+  password      String
+  role          UserRole
+  name          String
+  phone         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime
+  Appointment   Appointment[]
+  BarberProfile BarberProfile?
+  Notification  Notification[]
+}
+
+model Service {
+  id            String          @id
+  name          String
+  description   String?
+  duration      Int
+  price         Float
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime
+  appointments  Appointment[]
+  BarberService BarberService[]
+}
+
+model Appointment {
+  id            String            @id
+  customerId    String
+  barberId      String
+  serviceId     String
+  startDateTime DateTime
+  endDateTime   DateTime
+  status        AppointmentStatus @default(CONFIRMED)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime
+  BarberProfile BarberProfile     @relation(fields: [barberId], references: [id])
+  User          User              @relation(fields: [customerId], references: [id])
+  service       Service           @relation(fields: [serviceId], references: [id])
+  Review        Review?
+}
+
+model BarberProfile {
+  id            String          @id
+  userId        String          @unique
+  bio           String?
+  rating        Float?
+  avatarUrl     String?
+  Appointment   Appointment[]
+  User          User            @relation(fields: [userId], references: [id])
+  BarberService BarberService[]
+  BarberTimeOff BarberTimeOff[]
+  WorkingHour   WorkingHour[]
+}
+
+model BarberService {
+  id            String        @id
+  barberId      String
+  serviceId     String
+  createdAt     DateTime      @default(now())
+  BarberProfile BarberProfile @relation(fields: [barberId], references: [id])
+  Service       Service       @relation(fields: [serviceId], references: [id])
+}
+
+model BarberTimeOff {
+  id            String        @id
+  barberId      String
+  startDateTime DateTime
+  endDateTime   DateTime
+  createdAt     DateTime      @default(now())
+  BarberProfile BarberProfile @relation(fields: [barberId], references: [id])
+}
+
+model Notification {
+  id        String   @id
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  User      User     @relation(fields: [userId], references: [id])
+}
+
+model Review {
+  id            String      @id
+  appointmentId String      @unique
+  rating        Int
+  comment       String?
+  createdAt     DateTime    @default(now())
+  Appointment   Appointment @relation(fields: [appointmentId], references: [id])
+}
+
+model WorkingHour {
+  id            String        @id
+  barberId      String
+  dayOfWeek     DayOfWeek
+  startTime     String
+  endTime       String
+  createdAt     DateTime      @default(now())
+  BarberProfile BarberProfile @relation(fields: [barberId], references: [id])
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum UserRole {
+  CUSTOMER
+  BARBER
+  ADMIN
+}
